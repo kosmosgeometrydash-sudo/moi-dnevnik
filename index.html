@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мой дневник</title>
+<style>
+:root{--a:#6658e8;--bg:#f4f3fb;--card:#fff;--text:#24233a;--muted:#77768b;--line:#e9e7f0}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
+main{max-width:700px;margin:auto}
+h1{font-size:25px;margin:8px 0}h2{font-size:18px;margin:0 0 12px}
+nav{display:flex;gap:6px;overflow:auto;padding:12px 0}
+button,input,select{font:inherit}
+button{border:0;border-radius:10px;padding:9px 11px;cursor:pointer}
+nav button{background:#e9e7f5;color:var(--text);white-space:nowrap}
+nav button.active,.primary{background:var(--a);color:white}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:12px}
+.item{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}.grow{flex:1;min-width:0}.meta,.note{color:var(--muted);font-size:13px}
+label{display:block;color:var(--muted);font-size:13px;margin:8px 0}
+input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--text)}
+.primary{width:100%;margin-top:8px}.small{padding:7px 9px;background:#efedf8}
+.del{color:#b43c4a;background:#fff0f0}.off{color:#c74655;font-weight:bold}
+.empty{color:var(--muted);padding:8px 0}.done{text-decoration:line-through;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:500px){.grid{grid-template-columns:1fr}body{padding:10px}}
+</style>
+</head>
+<body>
+<main>
+<h1>📚 Мой дневник</h1>
+<div class="meta" id="dateLine"></div>
+<nav id="nav">
+<button class="active" data-page="today">Сегодня</button>
+<button data-page="week">Расписание</button>
+<button data-page="hw">Домашка</button>
+<button data-page="grades">Оценки</button>
+<button data-page="settings">Настройки</button>
+</nav>
+
+<section id="today" class="page">
+<div class="panel">
+<h2 id="todayTitle"></h2>
+<label>Выбрать день<input id="date" type="date"></label>
+<div id="todayList"></div>
+<div id="homeTime" class="note"></div>
+</div>
+<div class="panel"><h2>Ближайшая домашка</h2><div id="nextHw"></div></div>
+<div class="panel"><h2>Идея на сегодня ✨</h2><div id="idea"></div></div>
+</section>
+
+<section id="week" class="page" hidden>
+<div class="panel"><h2>Расписание недели</h2><div id="weekList"></div></div>
+</section>
+
+<section id="hw" class="page" hidden>
+<div class="panel">
+<h2>Добавить домашку</h2>
+<form id="hwForm">
+<div class="grid">
+<label>Предмет<input name="subject" required></label>
+<label>Задание<input name="task" required></label>
+<label>Срок<input name="due" type="date" required></label>
+</div><button class="primary">Добавить</button>
+</form></div>
+<div class="panel"><h2>Мои задания</h2><div id="hwList"></div></div>
+</section>
+
+<section id="grades" class="page" hidden>
+<div class="panel">
+<h2>Добавить оценку</h2>
+<form id="gradeForm">
+<div class="grid">
+<label>Предмет<input name="subject" required></label>
+<label>Оценка<select name="value"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
+<label>Дата<input name="date" type="date" required></label>
+<label>За что<input name="note"></label>
+</div><button class="primary">Сохранить</button>
+</form></div>
+<div class="panel"><h2>Средний балл</h2><div id="averages"></div></div>
+<div class="panel"><h2>Оценки</h2><div id="gradeList"></div></div>
+</section>
+
+<section id="settings" class="page" hidden>
+<div class="panel"><h2>Во сколько приходить</h2><div id="startSettings"></div></div>
+<div class="panel">
+<h2>Дорога домой, минут</h2>
+<div class="grid">
+<label>Минимум<input id="commuteMin" type="number" min="0"></label>
+<label>Максимум<input id="commuteMax" type="number" min="0"></label>
+</div><button class="primary" id="saveSettings">Сохранить</button>
+</div>
+<div class="panel"><h2>Цвет дневника</h2>
+<select id="theme"><option value="#6658e8">Фиолетовый</option><option value="#3978d4">Синий</option><option value="#27866b">Зелёный</option><option value="#d34c88">Розовый</option></select>
+</div>
+</section>
+</main>
+
+<script>
+const days=["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+const subjects={
+1:["РОВ","Математика","Русский язык","История России","Физкультура","ИЗО","Английский"],
+2:["История Всеобщая","Математика","Русский","Литература","Труд","Труд"],
+3:["История России","Математика","Русский язык","Литература","Английский язык","Физкультура"],
+4:["РМГ","Математика","Русский","Литература","География","Английский","Физкультура"],
+5:["Музыка","Математика","Русский","Русский","Биология","Севастополеведение"]
+};
+const defaults={starts:{1:"13:00",2:"13:00",3:"13:00",4:"13:00",5:"13:00"},min:15,max:30,cancel:{},hw:[],grades:[],theme:"#6658e8"};
+let d;
+try{d={...defaults,...JSON.parse(localStorage.diary||"{}")};d.starts={...defaults.starts,...(d.starts||{})};d.cancel=d.cancel||{};d.hw=d.hw||[];d.grades=d.grades||[]}catch{d={...defaults}}
+const save=()=>localStorage.diary=JSON.stringify(d);
+const pad=n=>String(n).padStart(2,"0");
+const key=date=>`${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mins=t=>{let [h,m]=t.split(":").map(Number);return h*60+m};
+const clock=n=>`${pad(Math.floor(n/60)%24)}:${pad(n%60)}`;
+const dateText=s=>{if(!s)return"";let[y,m,day]=s.split("-").map(Number);return new Date(y,m-1,day).toLocaleDateString("ru-RU",{day:"numeric",month:"short"})};
+const start=(day,i)=>mins(d.starts[day]||"13:00")+i*40;
+
+function render(){
+ document.documentElement.style.setProperty("--a",d.theme);
+ document.getElementById("dateLine").textContent=new Date().toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
+ const input=document.getElementById("date");if(!input.value)input.value=key(new Date());
+ const [y,m,dayNum]=input.value.split("-").map(Number), date=new Date(y,m-1,dayNum), day=date.getDay();
+ document.getElementById("todayTitle").textContent=date.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
+ const list=subjects[day], cancelled=d.cancel[input.value]||[];
+ if(!list){document.getElementById("todayList").innerHTML='<div class="empty">На этот день уроков нет.</div>';document.getElementById("homeTime").textContent="";}else{
+ document.getElementById("todayList").innerHTML=`<div class="meta">Приходить к ${esc(d.starts[day]||"13:00")}</div>`+list.map((s,i)=>{let off=cancelled.includes(i);return `<div class="item"><div class="grow"><b>${i+7}. ${esc(s)}</b> ${off?'<span class="off">ОТМЕНЁН</span>':""}<div class="meta">${clock(start(day,i))}–${clock(start(day,i)+35)}</div></div><button class="small" data-cancel="${i}">${off?"Вернуть":"Отмена"}</button></div>`}).join("");
+ let last=list.reduce((r,_,i)=>cancelled.includes(i)?r:i,-1);
+ document.getElementById("homeTime").textContent=last<0?"Все уроки отменены.":`Конец занятий ${clock(start(day,last)+35)} · дома примерно ${clock(start(day,last)+35+Number(d.min))}–${clock(start(day,last)+35+Number(d.max))}`;
+ }
+ const pending=d.hw.filter(x=>!x.done).sort((a,b)=>a.due.localeCompare(b.due));
+ document.getElementById("nextHw").innerHTML=pending.length?`${esc(pending[0].subject)}: ${esc(pending[0].task)}<div class="meta">Срок: ${dateText(pending[0].due)}</div>`:'<div class="empty">Нет невыполненных заданий.</div>';
+ const ideas=["Начни с задания с самым близким сроком.","Проверь MAX и отметь отмены уроков.","Собери вещи для школы заранее.","Разбей сложное задание на маленькие шаги."];
+ document.getElementById("idea").textContent=ideas[new Date().getDate()%ideas.length];
+ document.getElementById("weekList").innerHTML=[1,2,3,4,5].map(w=>`<div class="item"><div><b>${days[w]} · ${esc(d.starts[w]||"13:00")}</b><div class="meta">${subjects[w].map((s,i)=>`${i+7}. ${esc(s)}`).join(" · ")}</div></div></div>`).join("");
+ document.getElementById("hwList").innerHTML=d.hw.length?[...d.hw].sort((a,b)=>a.due.localeCompare(b.due)).map(x=>`<div class="item"><input type="checkbox" data-done="${x.id}" ${x.done?"checked":""}><div class="grow"><span class="${x.done?"done":""}"><b>${esc(x.subject)}:</b> ${esc(x.task)}</span><div class="meta">Срок: ${dateText(x.due)}</div></div><button class="small" data-delhw="${x.id}">Удалить</button></div>`).join(""):'<div class="empty">Заданий пока нет.</div>';
+ const groups={};d.grades.forEach(x=>(groups[x.subject]||=[]).push(Number(x.value)));
+ document.getElementById("averages").innerHTML=Object.keys(groups).length?Object.entries(groups).map(([s,a])=>`<div class="item">${esc(s)} — <b>${(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2)}</b></div>`).join(""):'<div class="empty">Добавь оценки, чтобы увидеть средний балл.</div>';
+ document.getElementById("gradeList").innerHTML=d.grades.length?[...d.grades].reverse().map(x=>`<div class="item"><div class="grow"><b>${esc(x.subject)} — ${esc(x.value)}</b><div class="meta">${dateText(x.date)} ${esc(x.note)}</div></div><button class="small" data-delgrade="${x.id}">Удалить</button></div>`).join(""):'<div class="empty">Оценок пока нет.</div>';
+ document.getElementById("startSettings").innerHTML=[1,2,3,4,5].map(w=>`<label>${days[w]}<input type="time" data-start="${w}" value="${esc(d.starts[w]||"13:00")}"></label>`).join("");
+ document.getElementById("commuteMin").value=d.min;document.getElementById("commuteMax").value=d.max;document.getElementById("theme").value=d.theme;
+}
+document.getElementById("nav").onclick=e=>{let b=e.target.closest("[data-page]");if(!b)return;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".page").forEach(x=>x.hidden=x.id!==b.dataset.page)};
+document.getElementById("date").onchange=render;
+document.getElementById("todayList").onclick=e=>{let b=e.target.closest("[data-cancel]");if(!b)return;let k=document.getElementById("date").value,i=Number(b.dataset.cancel),a=d.cancel[k]||[];d.cancel[k]=a.includes(i)?a.filter(x=>x!==i):[...a,i];save();render()};
+document.getElementById("hwForm").onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);d.hw.push({id:Date.now(),subject:f.get("subject"),task:f.get("task"),due:f.get("due"),done:false});save();e.target.reset();render()};
+document.getElementById("gradeForm").onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);d.grades.push({id:Date.now(),subject:f.get("subject"),value:f.get("value"),date:f.get("date"),note:f.get("note")});save();e.target.reset();render()};
+document.addEventListener("change",e=>{if(e.target.dataset.done){let x=d.hw.find(a=>a.id==e.target.dataset.done);if(x)x.done=e.target.checked;save();render()}if(e.target.dataset.start){d.starts[e.target.dataset.start]=e.target.value;save();render()}});
+document.addEventListener("click",e=>{if(e.target.dataset.delhw){d.hw=d.hw.filter(x=>x.id!=e.target.dataset.delhw);save();render()}if(e.target.dataset.delgrade){d.grades=d.grades.filter(x=>x.id!=e.target.dataset.delgrade);save();render()}});
+document.getElementById("saveSettings").onclick=()=>{let min=Number(document.getElementById("commuteMin").value),max=Number(document.getElementById("commuteMax").value);if(max<min){alert("Максимум должен быть не меньше минимума.");return}d.min=min;d.max=max;save();render()};
+document.getElementById("theme").onchange=e=>{d.theme=e.target.value;save();render()};
+render();
+</script>
+</body>
+</html>
